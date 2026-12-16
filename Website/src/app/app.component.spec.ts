@@ -1,31 +1,30 @@
-import { TestBed, async } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
 import { AppComponent } from './app.component';
+import { AppModule } from './app.module';
 
-describe('AppComponent', () => {
-  beforeEach(async(() => {
+describe('weather forecast demo', () => {
+  it('loads and displays the forecast through the generated client and interceptor', () => {
     TestBed.configureTestingModule({
-      declarations: [
-        AppComponent
-      ],
-    }).compileComponents();
-  }));
-
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.debugElement.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it(`should have as title 'Website'`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.debugElement.componentInstance;
-    expect(app.title).toEqual('Website');
-  });
-
-  it('should render title in a h1 tag', () => {
+      imports: [AppModule],
+      providers: [provideHttpClientTesting()],
+    });
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    const compiled = fixture.debugElement.nativeElement;
-    expect(compiled.querySelector('h1').textContent).toContain('Welcome to Website!');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    expect(button.textContent).toContain('Get weather forecast');
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    const http = TestBed.inject(HttpTestingController);
+    const request = http.expectOne('http://localhost:5000/weatherforecast/');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Content-Type')).toBe('application/json');
+    request.flush([{ summary: 'Sunny' }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Sunny');
+    expect(button.disabled).toBe(false);
+    http.verify();
   });
 });
